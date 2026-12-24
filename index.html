@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ジェットコースターをつくろう</title>
+<link rel="stylesheet" href="./dist/app.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="side">
+  <h1>ジェットコースターをつくろう<small>パーツをクリックしてコースをのばそう</small></h1>
+  <div id="sideScroll">
+
+    <div class="sec">
+      <div class="t">スタートのたかさ</div>
+      <div class="fld">
+        <label><span>出発する高さ</span><b id="shV">8 m</b></label>
+        <input type="range" id="sh" min="0" max="40" step="1" value="8">
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="t">🔬 じっけん設定</div>
+      <div class="labBox">
+        <div class="labRow">
+          <label>ほしのじゅうりょく</label>
+          <div class="pillGroup" id="gravPills"></div>
+        </div>
+        <div class="labRow">
+          <label>まさつ・空気ていこう</label>
+          <div class="pillGroup" id="fricPills"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="t">🔧 コース修理チャレンジ</div>
+      <div class="chalList" id="challenges"></div>
+    </div>
+
+    <div class="sec">
+      <div class="t">ミッション <span class="cnt" id="misCount"></span></div>
+      <div class="misList" id="missions"></div>
+    </div>
+
+    <div class="sec"><div class="t">きほんのパーツ</div><div class="grid" id="g_basic"></div></div>
+    <div class="sec"><div class="t">まきあげ・ブレーキ</div><div class="grid" id="g_sys"></div></div>
+    <div class="sec"><div class="t">カーブ</div><div class="grid" id="g_curve"></div></div>
+    <div class="sec"><div class="t">スリルパーツ</div><div class="grid" id="g_thrill"></div></div>
+
+    <div class="sec">
+      <div class="t">コースの中身（クリックで調整）</div>
+      <div id="list"></div>
+    </div>
+
+    <div class="sec" id="editorWrap" style="display:none">
+      <div class="t" id="editorTitle">パーツの調整</div>
+      <div id="editor"></div>
+    </div>
+
+    <div class="sec">
+      <div class="t">そうさ</div>
+      <div class="btns">
+        <button class="btn" id="undo">↩ 1つもどす</button>
+        <button class="btn warn" id="clear">✕ ぜんぶ消す</button>
+      </div>
+      <div class="btns" style="margin-top:6px">
+        <button class="btn" id="save">💾 ほぞん</button>
+        <button class="btn" id="load">📂 よみこみ</button>
+      </div>
+      <div class="btns" style="margin-top:6px">
+        <button class="btn connectBtn" id="connect">🔗 スタートにつなぐ</button>
+      </div>
+      <div class="btns" style="margin-top:6px">
+        <button class="btn shareBtn" id="shareBtn">📤 URL・QRで共有</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="t">おてほんコース</div>
+      <select id="preset">
+        <option value="">― えらぶ ―</option>
+      </select>
+    </div>
+
+  </div>
+</div>
+
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <canvas id="speedLines"></canvas>
+  <div class="ov" id="topbar">
+    <button class="tb go" id="run">▶ 走らせる</button>
+    <button class="tb stop" id="reset" style="display:none">■ もどる</button>
+    <div class="seg runOnly" id="speedseg" aria-label="走りのはやさ">
+      <button data-speed="-1" title="まきもどし（←キー）">⏪ まきもどし</button>
+      <button data-speed="1" class="on" title="ふつうのはやさ">▶ ふつう</button>
+      <button data-speed="2" title="2ばいの早送り（→キー）">⏩ ×2</button>
+      <button data-speed="4" title="4ばいの早送り（→キー）">⏩⏩ ×4</button>
+    </div>
+    <div class="seg" id="camseg">
+      <button data-cam="3" class="on">🎥 三人称</button>
+      <button data-cam="1">👤 一人称</button>
+    </div>
+    <button class="tb" id="snd" title="音のオン・オフ（Mキー）">🔊 音あり</button>
+    <button class="tb" id="tod" title="昼・夕暮れ・夜を切り替え">☀️ 昼</button>
+    <button class="tb" id="heatBtn" title="レールの色分けを切り替え">🎨 レール色</button>
+    <button class="tb" id="graphBtn" title="走行グラフを表示">📊 グラフ</button>
+    <button class="tb editOnly" id="flagBtn" title="予想フラッグをレールに立てる">🚩 予想旗</button>
+    <button class="tb" id="ghostBtn" title="前回の走りをゴースト表示">👻 ゴーストなし</button>
+    <div class="viewnav editOnly" aria-label="見る場所を選ぶ">
+      <button id="viewStart">🟢 スタート</button>
+      <button id="viewGoal">🔴 ゴール</button>
+      <button id="viewAll">▣ 全体</button>
+    </div>
+  </div>
+  <div class="ov" id="chalBanner"></div>
+  <div class="ov" id="warn"></div>
+  <div class="ov" id="hudWrap">
+    <div id="energyBox">
+      <div class="eHead"><span>⚡ エネルギーのうつりかわり</span><span id="eVal">位置 100% ／ 運動 0%</span></div>
+      <div class="eTrack">
+        <div class="eEp" id="eEp" style="width:100%"></div>
+        <div class="eEk" id="eEk" style="width:0%"></div>
+        <div class="eLoss" id="eLoss" style="width:0%"></div>
+      </div>
+      <div class="eLegend">
+        <span><i style="background:#2f7de1"></i>いち（たかさ）</span>
+        <span><i style="background:#ff7a3d"></i>うんどう（はやさ）</span>
+        <span><i style="background:#b4c0cf"></i>まさつでへった分</span>
+      </div>
+    </div>
+    <div id="hud">
+      <div><div class="k">スピード</div><div class="v" id="hSpd">0</div><div class="u">km/h</div></div>
+      <div><div class="k">たかさ</div><div class="v" id="hHgt">0</div><div class="u">m</div></div>
+      <div><div class="k">Gフォース</div><div class="v" id="hG">1.0</div><div class="u">G</div></div>
+      <div><div class="k">ふわっと</div><div class="v" id="hAir">0.0</div><div class="u">びょう</div></div>
+      <div><div class="k">コースの長さ</div><div class="v" id="hLen">0</div><div class="u">m</div></div>
+    </div>
+  </div>
+  <div class="ov" id="graphWrap"><canvas id="graphCv"></canvas></div>
+  <div class="ov" id="msg"><div class="big"></div><div class="sm"></div></div>
+  <div class="ov editOnly" id="guideInfo"></div>
+  <div class="ov editOnly" id="hint">左ドラッグ：まわす ／ 右ドラッグ：移動 ／ ホイール：ズーム</div>
+</div>
+
+<div id="shareModal">
+  <div class="modalCard">
+    <h2>📤 コースを共有しよう</h2>
+    <p>QRコードをよみとるか、URLをおくると、友達のタブレットでも同じコースを走らせられます。</p>
+    <div id="qrBox"></div>
+    <input type="text" id="shareUrl" readonly>
+    <div class="btns">
+      <button class="btn shareBtn" id="copyShareBtn">📋 URLをコピー</button>
+      <button class="btn" id="closeShareBtn">とじる</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./dist/app.js"></script>
+</body>
+</html>
